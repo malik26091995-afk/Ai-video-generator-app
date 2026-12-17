@@ -1,4 +1,5 @@
 import React from "react";
+import Auth from "./Auth.jsx";
 
 function App() {
   return (
@@ -9,6 +10,8 @@ function App() {
       </header>
 
       <main className="main">
+        <Auth />
+
         <h2>Welcome to AI Video Generator</h2>
         <p>Turn your ideas into amazing videos.</p>
 
@@ -17,7 +20,11 @@ function App() {
           rows="5"
         />
 
-        <button onClick={() => alert("AI Video Generator is coming soon!")}>
+        <button
+          onClick={() =>
+            alert("AI video generation will be added soon!")
+          }
+        >
           Generate Video
         </button>
 
