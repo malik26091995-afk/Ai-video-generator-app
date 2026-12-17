@@ -104,6 +104,9 @@ function App() {
           <button onClick={() => setPage("contact")}>Contact Us</button>
           <button onClick={() => setPage("privacy")}>Privacy Policy</button>
           <button onClick={() => setPage("terms")}>Terms & Conditions</button>
+          <button onClick={() => setPage("tutorials")}>
+            AI Video Tutorials
+          </button>
         </nav>
       </header>
 
@@ -304,6 +307,58 @@ function App() {
               <a href="mailto:malik26091995@gmail.com">
                 malik26091995@gmail.com
               </a>
+            </p>
+          </section>
+
+        ) : page === "tutorials" ? (
+          <section>
+            <h2>AI Video Tutorials</h2>
+            <p>
+              Welcome to our AI Video Tutorials!
+              Learn how to create videos using Artificial Intelligence.
+            </p>
+
+            <h3>1. How to Create AI Gaming Videos</h3>
+            <p>
+              Choose a gaming idea, write a clear prompt,
+              select Gaming Video and submit your request.
+            </p>
+
+            <h3>2. How to Create AI Animation Videos</h3>
+            <p>
+              Describe your characters, background,
+              movement and animation style.
+            </p>
+
+            <h3>3. How to Create AI Cartoon Videos</h3>
+            <p>
+              Write a story, describe your cartoon
+              characters and choose a suitable visual style.
+            </p>
+
+            <h3>4. How to Create Realistic AI Videos</h3>
+            <p>
+              Describe the scene, lighting, camera angle
+              and realistic movements in your prompt.
+            </p>
+
+            <h3>5. Tips for Better AI Video Prompts</h3>
+            <ul>
+              <li>Write clear and detailed descriptions.</li>
+              <li>Explain what should happen in the video.</li>
+              <li>Describe the background and camera movement.</li>
+              <li>Check the result before sharing it.</li>
+            </ul>
+
+            <h3>Example AI Video Prompt</h3>
+            <p>
+              A cinematic gaming character running through
+              a futuristic city, dramatic lighting,
+              smooth camera movement, high detail.
+            </p>
+
+            <p>
+              Keep learning and exploring AI video creation!
             </p>
           </section>
 
