@@ -7,7 +7,7 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState("");
-  const [showAbout, setShowAbout] = useState(false);
+  const [page, setPage] = useState("home");
 
   const sleep = (ms) =>
     new Promise((resolve) => setTimeout(resolve, ms));
@@ -25,9 +25,7 @@ function App() {
     try {
       const submitResponse = await fetch("/api/generate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "submit",
           prompt,
@@ -52,9 +50,7 @@ function App() {
 
         const statusResponse = await fetch("/api/generate", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "status",
             requestId
@@ -99,64 +95,52 @@ function App() {
         <h1>🎬 AI Video Generator</h1>
         <p>Create amazing videos with AI</p>
 
-        <button
-          onClick={() => setShowAbout(!showAbout)}
-          style={{
-            background: "#2563eb",
-            color: "white",
-            padding: "10px 20px",
-            borderRadius: "8px",
-            marginTop: "10px"
-          }}
-        >
-          {showAbout ? "Back to Home" : "About Us"}
-        </button>
+        <nav style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button onClick={() => setPage("home")}>Home</button>
+          <button onClick={() => setPage("about")}>About Us</button>
+          <button onClick={() => setPage("contact")}>Contact Us</button>
+        </nav>
       </header>
 
       <main className="main">
         <Auth />
 
-        {showAbout ? (
+        {page === "about" ? (
           <section>
             <h2>About Us</h2>
-
-            <p>
-              Welcome to AI Video Generator!
-            </p>
-
+            <p>Welcome to AI Video Generator!</p>
             <p>
               Our mission is to make AI video creation
               simple and accessible for everyone.
             </p>
-
-            <h3>What We Do</h3>
-
-            <p>
-              AI Video Generator is a platform designed
-              to help users turn their creative ideas
-              into videos using artificial intelligence.
-            </p>
-
             <h3>Our Features</h3>
-
             <ul>
               <li>Gaming Video Ideas</li>
               <li>Animation Videos</li>
               <li>Cartoon Videos</li>
               <li>Realistic Video Ideas</li>
-              <li>Simple and Easy User Interface</li>
             </ul>
-
-            <h3>Our Mission</h3>
-
             <p>
-              We want to make video creation easier
-              for creators, beginners and everyone
-              who has a creative idea.
+              Thank you for visiting AI Video Generator!
+            </p>
+          </section>
+        ) : page === "contact" ? (
+          <section>
+            <h2>Contact Us</h2>
+            <p>
+              Have a question, suggestion or need help?
+              Contact our support team.
+            </p>
+
+            <h3>Email Support</h3>
+            <p>
+              <a href="mailto:malik26091995@gmail.com">
+                malik26091995@gmail.com
+              </a>
             </p>
 
             <p>
-              Thank you for visiting AI Video Generator!
+              We will try our best to respond to your message.
             </p>
           </section>
         ) : (
@@ -165,7 +149,6 @@ function App() {
             <p>Turn your ideas into amazing videos.</p>
 
             <h3>Describe Your Video</h3>
-
             <textarea
               placeholder="Describe the video you want to create..."
               rows="5"
@@ -175,7 +158,6 @@ function App() {
             />
 
             <h3>Choose Video Type</h3>
-
             <div className="video-types">
               {[
                 "Gaming Video",
@@ -188,8 +170,7 @@ function App() {
                   onClick={() => setVideoType(type)}
                   disabled={loading}
                   style={{
-                    background:
-                      videoType === type ? "#2563eb" : "#333",
+                    background: videoType === type ? "#2563eb" : "#333",
                     color: "white"
                   }}
                 >
@@ -200,29 +181,18 @@ function App() {
 
             <p>Selected: {videoType}</p>
 
-            <button
-              onClick={handleGenerate}
-              disabled={loading}
-            >
-              {loading
-                ? "Generating... Please wait"
-                : "🚀 Generate Video"}
+            <button onClick={handleGenerate} disabled={loading}>
+              {loading ? "Generating... Please wait" : "🚀 Generate Video"}
             </button>
 
-            {error && (
-              <p style={{ color: "red" }}>{error}</p>
-            )}
+            {error && <p style={{ color: "red" }}>{error}</p>}
 
             {videoUrl && (
               <div>
                 <h3>Your Generated Video</h3>
                 <video src={videoUrl} controls width="100%" />
                 <p>
-                  <a
-                    href={videoUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
+                  <a href={videoUrl} target="_blank" rel="noreferrer">
                     Download Video
                   </a>
                 </p>
