@@ -81,7 +81,6 @@ function App() {
       }
 
       throw new Error("Video is taking longer than expected.");
-
     } catch (err) {
       setError(err.message || "Video generation failed");
     } finally {
@@ -104,6 +103,7 @@ function App() {
           <button onClick={() => setPage("about")}>About Us</button>
           <button onClick={() => setPage("contact")}>Contact Us</button>
           <button onClick={() => setPage("privacy")}>Privacy Policy</button>
+          <button onClick={() => setPage("terms")}>Terms & Conditions</button>
         </nav>
       </header>
 
@@ -158,32 +158,28 @@ function App() {
 
             <h3>2. Information We Collect</h3>
             <p>
-              When you use our website, information may include
-              your email address, account information, video
-              prompts and technical information needed to
-              operate the service.
+              Information may include your email address,
+              account information, video prompts and technical
+              information needed to operate the service.
             </p>
 
             <h3>3. Login and Authentication</h3>
             <p>
               Our website uses Firebase Authentication for
-              account login and signup. Your authentication
-              information is processed by Google Firebase.
+              account login and signup.
             </p>
 
             <h3>4. AI Video Generation</h3>
             <p>
-              When you submit a video prompt, the prompt and
-              selected video type may be sent to our third-party
-              AI video service provider, fal.ai, to process
-              your request.
+              Video prompts and selected video types may be sent
+              to our third-party AI service provider, fal.ai,
+              to process generation requests.
             </p>
 
             <h3>5. Third-Party Services</h3>
             <p>
-              We use third-party services such as Firebase
-              and fal.ai. These providers may process information
-              according to their own privacy policies and terms.
+              Firebase and fal.ai may process information under
+              their own privacy policies and terms.
             </p>
 
             <h3>6. Data Security</h3>
@@ -202,7 +198,7 @@ function App() {
             <h3>8. Your Choices</h3>
             <p>
               You can contact us with questions about your
-              information or requests concerning your account.
+              information or account.
             </p>
 
             <h3>9. Policy Updates</h3>
@@ -213,7 +209,96 @@ function App() {
 
             <h3>10. Contact Us</h3>
             <p>
-              For privacy questions, contact:
+              <a href="mailto:malik26091995@gmail.com">
+                malik26091995@gmail.com
+              </a>
+            </p>
+          </section>
+
+        ) : page === "terms" ? (
+          <section>
+            <h2>Terms & Conditions</h2>
+            <p>Last Updated: December 2026</p>
+
+            <h3>1. Acceptance of Terms</h3>
+            <p>
+              By accessing or using AI Video Generator, you
+              agree to these Terms & Conditions. If you do not
+              agree, please do not use the service.
+            </p>
+
+            <h3>2. Use of Service</h3>
+            <p>
+              You may use this website to create AI video
+              content for lawful and permitted purposes.
+              You are responsible for your use of the service.
+            </p>
+
+            <h3>3. User Accounts</h3>
+            <p>
+              You are responsible for keeping your account
+              credentials secure and for activity under
+              your account.
+            </p>
+
+            <h3>4. Prohibited Content</h3>
+            <p>
+              You must not submit illegal, harmful, abusive,
+              misleading or rights-infringing prompts or
+              content. Do not use the service to violate
+              another person's privacy or intellectual
+              property rights.
+            </p>
+
+            <h3>5. AI Generated Content</h3>
+            <p>
+              AI generated results may be inaccurate,
+              incomplete or unexpected. Please review
+              generated content before using or sharing it.
+              You are responsible for ensuring that your
+              use of generated content follows applicable laws.
+            </p>
+
+            <h3>6. Third-Party Services</h3>
+            <p>
+              Some features may rely on third-party services
+              such as Firebase and fal.ai. Their own terms
+              and policies may also apply.
+            </p>
+
+            <h3>7. Availability</h3>
+            <p>
+              We may change, suspend or discontinue features
+              when necessary. We do not guarantee that the
+              service will always be available or error-free.
+            </p>
+
+            <h3>8. Payments and Subscriptions</h3>
+            <p>
+              If paid plans or subscriptions are introduced,
+              their prices, features, renewal and cancellation
+              conditions will be shown before purchase.
+              No paid plan is offered by this section alone.
+            </p>
+
+            <h3>9. Limitation of Liability</h3>
+            <p>
+              To the extent permitted by applicable law,
+              we are not responsible for losses arising
+              from misuse of the service or reliance on
+              AI generated results.
+            </p>
+
+            <h3>10. Changes to Terms</h3>
+            <p>
+              We may update these terms from time to time.
+              Continued use after changes means you accept
+              the updated terms.
+            </p>
+
+            <h3>11. Contact Us</h3>
+            <p>
+              Questions about these terms? Contact:
             </p>
             <p>
               <a href="mailto:malik26091995@gmail.com">
