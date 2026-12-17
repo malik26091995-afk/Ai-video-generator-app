@@ -8,6 +8,9 @@ function App() {
   const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState("");
 
+  const sleep = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       alert("Please describe your video first!");
@@ -19,33 +22,73 @@ function App() {
     setVideoUrl("");
 
     try {
-      const response = await fetch("/api/generate", {
+      // Submit video request
+      const submitResponse = await fetch("/api/generate", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
+          action: "submit",
           prompt,
           videoType
         })
       });
 
-      const data = await response.json();
+      const submitData = await submitResponse.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || "Video generation failed");
+      if (!submitResponse.ok) {
+        throw new Error(submitData.error || "Request failed");
       }
 
-      if (data.video?.url) {
-        setVideoUrl(data.video.url);
-      } else if (data.request_id) {
-        setError("Your video request has been submitted. Video processing is not yet connected.");
-      } else {
-        setError("Video response received, but video URL is not available yet.");
+      const requestId = submitData.requestId;
+
+      if (!requestId) {
+        throw new Error("Video request ID was not received");
       }
+
+      // Check video status
+      for (let i = 0; i < 60; i++) {
+        await sleep(5000);
+
+        const statusResponse = await fetch("/api/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            action: "status",
+            requestId
+          })
+        });
+
+        const statusData = await statusResponse.json();
+
+        if (!statusResponse.ok) {
+          throw new Error(statusData.error || "Status check failed");
+        }
+
+        if (statusData.status === "COMPLETED") {
+          if (!statusData.videoUrl) {
+            throw new Error("Video completed, but URL was not received");
+          }
+
+          setVideoUrl(statusData.videoUrl);
+          return;
+        }
+
+        if (
+          statusData.status === "FAILED" ||
+          statusData.status === "CANCELLED"
+        ) {
+          throw new Error("Video generation failed. Please try again.");
+        }
+      }
+
+      throw new Error("Video is taking longer than expected. Please check again later.");
 
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Video generation failed");
     } finally {
       setLoading(false);
     }
@@ -71,6 +114,7 @@ function App() {
           rows="5"
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
+          disabled={loading}
         />
 
         <h3>Choose Video Type</h3>
@@ -80,6 +124,7 @@ function App() {
             <button
               key={type}
               onClick={() => setVideoType(type)}
+              disabled={loading}
               style={{
                 background: videoType === type ? "#2563eb" : "#333",
                 color: "white"
@@ -93,7 +138,7 @@ function App() {
         <p>Selected: {videoType}</p>
 
         <button onClick={handleGenerate} disabled={loading}>
-          {loading ? "Generating..." : "🚀 Generate Video"}
+          {loading ? "Generating... Please wait" : "🚀 Generate Video"}
         </button>
 
         {error && <p style={{ color: "red" }}>{error}</p>}
@@ -102,9 +147,11 @@ function App() {
           <div>
             <h3>Your Generated Video</h3>
             <video src={videoUrl} controls width="100%" />
-            <a href={videoUrl} target="_blank" rel="noreferrer">
-              Download Video
-            </a>
+            <p>
+              <a href={videoUrl} target="_blank" rel="noreferrer">
+                Download Video
+              </a>
+            </p>
           </div>
         )}
       </main>
