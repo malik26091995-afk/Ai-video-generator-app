@@ -1,64 +1,52 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut
+  onAuthStateChanged
 } from "firebase/auth";
 import { auth } from "./firebase";
 
-function Auth() {
+function Auth({ onLogin }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [user, setUser] = useState(auth.currentUser);
+  const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
+  const [isSignup, setIsSignup] = useState(false);
 
-  const signup = async () => {
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      onLogin(user);
+    });
+
+    return () => unsubscribe();
+  }, [onLogin]);
+
+  const handleAuth = async () => {
+    if (!email || !password) {
+      setMessage("Email aur password bhariye.");
+      return;
+    }
+
+    setLoading(true);
+    setMessage("");
+
     try {
-      const result = await createUserWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      setUser(result.user);
-      setMessage("Account successfully created!");
+      if (isSignup) {
+        await createUserWithEmailAndPassword(auth, email, password);
+      } else {
+        await signInWithEmailAndPassword(auth, email, password);
+      }
     } catch (error) {
       setMessage(error.message);
+    } finally {
+      setLoading(false);
     }
   };
-
-  const login = async () => {
-    try {
-      const result = await signInWithEmailAndPassword(
-        auth,
-        email,
-        password
-      );
-      setUser(result.user);
-      setMessage("Login successful!");
-    } catch (error) {
-      setMessage(error.message);
-    }
-  };
-
-  const logout = async () => {
-    await signOut(auth);
-    setUser(null);
-    setMessage("Logged out successfully!");
-  };
-
-  if (user) {
-    return (
-      <div>
-        <h2>Welcome!</h2>
-        <p>{user.email}</p>
-        <button onClick={logout}>Logout</button>
-      </div>
-    );
-  }
 
   return (
     <div className="auth-box">
-      <h2>Login / Signup</h2>
+      <h2>{isSignup ? "Create Account" : "Welcome Back"}</h2>
+      <p>AI Video Generator</p>
 
       <input
         type="email"
@@ -74,10 +62,18 @@ function Auth() {
         onChange={(e) => setPassword(e.target.value)}
       />
 
-      <button onClick={login}>Login</button>
-      <button onClick={signup}>Create Account</button>
+      <button onClick={handleAuth} disabled={loading}>
+        {loading ? "Please wait..." : isSignup ? "Create Account" : "Login"}
+      </button>
 
       <p>{message}</p>
+
+      <button onClick={() => {
+        setIsSignup(!isSignup);
+        setMessage("");
+      }}>
+        {isSignup ? "Already have an account? Login" : "New user? Sign Up"}
+      </button>
     </div>
   );
 }
