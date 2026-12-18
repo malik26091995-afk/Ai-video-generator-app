@@ -10,7 +10,8 @@ export default async function handler(req, res) {
       action,
       prompt,
       videoType,
-      requestId
+      requestId,
+      duration = 4
     } = req.body || {};
 
     const key = process.env.FAL_KEY;
@@ -22,12 +23,8 @@ export default async function handler(req, res) {
     }
 
     const model = "fal-ai/wan/v2.7/text-to-video";
-
-    const endpoint =
-      `https://queue.fal.run/${model}`;
-
-    const queueBase =
-      "https://queue.fal.run/fal-ai/wan";
+    const endpoint = `https://queue.fal.run/${model}`;
+    const queueBase = "https://queue.fal.run/fal-ai/wan";
 
     const headers = {
       Authorization: `Key ${key}`,
@@ -36,12 +33,15 @@ export default async function handler(req, res) {
 
     // SUBMIT VIDEO REQUEST
     if (action === "submit") {
-      if (
-        typeof prompt !== "string" ||
-        !prompt.trim()
-      ) {
+      if (typeof prompt !== "string" || !prompt.trim()) {
         return res.status(400).json({
           error: "Please enter a video prompt"
+        });
+      }
+
+      if (![3, 4].includes(Number(duration))) {
+        return res.status(400).json({
+          error: "Duration must be 3 or 4 seconds"
         });
       }
 
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({
           prompt: `${videoType || "Video"}: ${prompt.trim()}`,
           resolution: "720p",
-          duration: 5
+          duration: Number(duration)
         })
       });
 
