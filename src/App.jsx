@@ -1,6 +1,49 @@
 import React, { useState } from "react";
 import Auth from "./Auth.jsx";
 
+const styles = `
+* { box-sizing: border-box; }
+body { margin: 0; background: #070817; color: white; font-family: Arial, sans-serif; }
+button, textarea { font-family: inherit; }
+button { cursor: pointer; }
+.app { min-height: 100vh; background: radial-gradient(circle at 50% 10%, #171344, #070817 55%); }
+.header { padding: 18px 5%; background: rgba(8,10,29,.95); border-bottom: 1px solid #29245b; position: relative; }
+.brand { color: #a78bfa; font-size: 25px; font-weight: 900; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.nav button { background: #171b3d; border: 1px solid #37316f; color: white; padding: 10px 13px; border-radius: 8px; }
+.nav button.active, .primary { background: linear-gradient(90deg,#2563eb,#9333ea) !important; border: none !important; }
+.main { max-width: 1120px; margin: auto; padding: 25px 16px; }
+.hero { display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 25px; padding: 35px; border: 1px solid #5540a3; border-radius: 22px; background: linear-gradient(125deg,#101b46,#251052,#101b39); box-shadow: 0 0 35px #35218a55; overflow: hidden; }
+.eyebrow { color: #c4b5fd; letter-spacing: 3px; font-size: 12px; font-weight: bold; }
+.hero h1 { font-size: clamp(34px,5vw,57px); line-height: 1.08; margin: 15px 0; }
+.gradient { background: linear-gradient(90deg,#60a5fa,#c084fc); color: transparent; background-clip: text; }
+.hero p { color: #cbd5e1; line-height: 1.8; }
+.hero img { width: 100%; max-height: 410px; object-fit: contain; filter: drop-shadow(0 0 25px #7c3aed77); }
+.primary { color: white; padding: 14px 22px; border-radius: 9px; font-weight: bold; font-size: 15px; }
+.section { margin-top: 28px; padding: 25px; border: 1px solid #292b58; border-radius: 18px; background: #10132b; }
+.section h2 { color: #a78bfa; margin-top: 0; }
+.center { text-align: center; }
+.muted { color: #aeb8d2; line-height: 1.7; }
+.authBox { background: #10132b; border: 1px solid #39316f; padding: 22px; border-radius: 17px; margin: 25px 0; }
+.types { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin: 15px 0; }
+.type { padding: 18px 8px; border: 1px solid #37316f; background: #171b3b; color: white; border-radius: 12px; font-weight: bold; }
+.type.selected { border: 2px solid #a78bfa; background: #30205e; box-shadow: 0 0 15px #7548d955; }
+textarea { width: 100%; padding: 15px; background: #080c20; border: 1px solid #414078; border-radius: 10px; color: white; font-size: 15px; resize: vertical; }
+.cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 15px; }
+.infoCard { background: #171a38; border: 1px solid #34305f; padding: 20px; border-radius: 14px; }
+.infoCard h3 { color: #c4b5fd; }
+.footer { margin-top: 35px; padding: 28px 15px; text-align: center; background: #0b0d20; border-top: 1px solid #29245b; color: #aeb8d2; }
+a { color: #93c5fd; }
+@media(max-width:700px) {
+ .hero { grid-template-columns: 1fr; padding: 23px; text-align: center; }
+ .hero img { max-height: 300px; }
+ .types { grid-template-columns: repeat(2,1fr); }
+ .cards { grid-template-columns: 1fr; }
+ .nav { justify-content: center; }
+ .brand { text-align: center; }
+}
+`;
+
 function App() {
   const [prompt, setPrompt] = useState("");
   const [videoType, setVideoType] = useState("Gaming Video");
@@ -9,8 +52,7 @@ function App() {
   const [error, setError] = useState("");
   const [page, setPage] = useState("home");
 
-  const sleep = (ms) =>
-    new Promise((resolve) => setTimeout(resolve, ms));
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -23,27 +65,17 @@ function App() {
     setVideoUrl("");
 
     try {
-      const submitResponse = await fetch("/api/generate", {
+      const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "submit",
-          prompt,
-          videoType
-        })
+        body: JSON.stringify({ action: "submit", prompt, videoType })
       });
 
-      const submitData = await submitResponse.json();
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Request failed");
 
-      if (!submitResponse.ok) {
-        throw new Error(submitData.error || "Request failed");
-      }
-
-      const requestId = submitData.requestId;
-
-      if (!requestId) {
-        throw new Error("Video request ID was not received");
-      }
+      const requestId = data.requestId;
+      if (!requestId) throw new Error("Video request ID was not received");
 
       for (let i = 0; i < 60; i++) {
         await sleep(5000);
@@ -51,31 +83,19 @@ function App() {
         const statusResponse = await fetch("/api/generate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "status",
-            requestId
-          })
+          body: JSON.stringify({ action: "status", requestId })
         });
 
         const statusData = await statusResponse.json();
-
-        if (!statusResponse.ok) {
-          throw new Error(statusData.error || "Status check failed");
-        }
+        if (!statusResponse.ok) throw new Error(statusData.error || "Status check failed");
 
         if (statusData.status === "COMPLETED") {
-          if (!statusData.videoUrl) {
-            throw new Error("Video URL was not received");
-          }
-
+          if (!statusData.videoUrl) throw new Error("Video URL was not received");
           setVideoUrl(statusData.videoUrl);
           return;
         }
 
-        if (
-          statusData.status === "FAILED" ||
-          statusData.status === "CANCELLED"
-        ) {
+        if (["FAILED", "CANCELLED"].includes(statusData.status)) {
           throw new Error("Video generation failed");
         }
       }
@@ -88,507 +108,180 @@ function App() {
     }
   };
 
-  const buttonStyle = {
-    background: "#2563eb",
-    color: "white",
-    border: "none",
-    padding: "11px 16px",
-    borderRadius: "9px",
-    cursor: "pointer",
-    fontWeight: "bold"
+  const goToCreator = () => {
+    document.getElementById("video-generator")?.scrollIntoView({ behavior: "smooth" });
   };
 
-  const cardStyle = {
-    background: "#111a35",
-    border: "1px solid #26365e",
-    borderRadius: "16px",
-    padding: "22px",
-    marginBottom: "20px"
-  };
+  const card = (icon, heading, description) => (
+    <div className="infoCard">
+      <div style={{ fontSize: 30 }}>{icon}</div>
+      <h3>{heading}</h3>
+      <p className="muted">{description}</p>
+    </div>
+  );
 
   return (
-    <div style={{
-      minHeight: "100vh",
-      background: "#070b19",
-      color: "white",
-      fontFamily: "Arial, sans-serif"
-    }}>
+    <div className="app">
+      <style>{styles}</style>
 
-      <header style={{
-        padding: "18px 15px",
-        background: "#10172d",
-        borderBottom: "1px solid #26365e",
-        textAlign: "center"
-      }}>
-        <h1 style={{
-          margin: "5px",
-          color: "#60a5fa",
-          fontSize: "27px"
-        }}>
-          🎬 AI Video Generator
-        </h1>
-
-        <p style={{ color: "#b8c5e5" }}>
-          Turn Your Ideas Into Amazing AI Videos
-        </p>
-
-        <nav style={{
-          display: "flex",
-          justifyContent: "center",
-          gap: "8px",
-          flexWrap: "wrap",
-          marginTop: "18px"
-        }}>
+      <header className="header">
+        <div className="brand">🎬 AI VIDEO GENERATOR</div>
+        <p className="muted">Create Your Imagination. Bring It To Life.</p>
+        <nav className="nav">
           {[
-            ["Home", "home"],
-            ["About Us", "about"],
-            ["Contact Us", "contact"],
-            ["Privacy Policy", "privacy"],
-            ["Terms & Conditions", "terms"],
-            ["AI Video Tutorials", "tutorials"]
+            ["Home", "home"], ["About Us", "about"],
+            ["Contact Us", "contact"], ["Privacy Policy", "privacy"],
+            ["Terms", "terms"], ["AI Tutorials", "tutorials"]
           ].map(([label, value]) => (
-            <button
-              key={value}
-              onClick={() => setPage(value)}
-              style={{
-                ...buttonStyle,
-                background: page === value ? "#7c3aed" : "#26365e",
-                fontSize: "13px"
-              }}
-            >
-              {label}
-            </button>
+            <button key={value} className={page === value ? "active" : ""}
+              onClick={() => setPage(value)}>{label}</button>
           ))}
         </nav>
       </header>
 
-      <main style={{
-        width: "100%",
-        maxWidth: "1050px",
-        margin: "auto",
-        padding: "20px 14px",
-        boxSizing: "border-box"
-      }}>
-
-        <div style={cardStyle}>
+      <main className="main">
+        <div className="authBox">
           <Auth />
         </div>
 
         {page === "home" ? (
           <>
-
-            {/* GAMING HERO SECTION */}
-            <section style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-              gap: "25px",
-              alignItems: "center",
-              padding: "28px 18px",
-              background: "linear-gradient(135deg,#080d25,#171044,#092b50)",
-              border: "1px solid #394c91",
-              borderRadius: "20px",
-              marginBottom: "25px",
-              boxShadow: "0 0 25px rgba(59,130,246,0.15)"
-            }}>
-
+            <section className="hero">
               <div>
-                <p style={{
-                  color: "#a78bfa",
-                  fontWeight: "bold",
-                  letterSpacing: "2px"
-                }}>
-                  YOUR AI GAMING WORLD
-                </p>
-
-                <h1 style={{
-                  fontSize: "clamp(30px, 5vw, 48px)",
-                  color: "#60a5fa",
-                  margin: "10px 0"
-                }}>
-                  Create Your Gaming World
-                </h1>
-
-                <h2 style={{ fontSize: "22px" }}>
-                  Turn Your Ideas Into AI Videos
-                </h2>
-
-                <p style={{
-                  color: "#cbd5e1",
-                  lineHeight: "1.7"
-                }}>
-                  Create Gaming, Animation, Cartoon and
-                  Realistic videos with AI.
-                </p>
-
-                <button
-                  onClick={() =>
-                    document.getElementById("video-generator")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
-                  style={{
-                    ...buttonStyle,
-                    background: "linear-gradient(90deg,#2563eb,#9333ea)",
-                    padding: "14px 23px",
-                    fontSize: "16px",
-                    marginTop: "10px"
-                  }}
-                >
-                  🚀 Start Creating
-                </button>
+                <div className="eyebrow">YOUR PERSONAL AI GAMING HERO</div>
+                <h1>Create Your <span className="gradient">Gaming World</span></h1>
+                <h2>Turn Your Ideas Into AI Videos</h2>
+                <p>Bring your imagination to life with Gaming, Animation, Cartoon and Realistic AI videos.</p>
+                <button className="primary" onClick={goToCreator}>🚀 START CREATING</button>
               </div>
-
-              <div style={{ textAlign: "center" }}>
-                <img
-                  src="/hero-gamer.png"
-                  alt="AI Gaming Hero"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  style={{
-                    width: "100%",
-                    maxWidth: "380px",
-                    maxHeight: "380px",
-                    borderRadius: "20px",
-                    objectFit: "cover"
-                  }}
-                />
-
-                <p style={{ color: "#a5b4fc", fontSize: "12px" }}>
-                  Your Gaming Hero
-                </p>
+              <div>
+                <img src="/hero-gamer.png" alt="Your Gaming Hero" />
               </div>
             </section>
 
-            {/* VIDEO GENERATOR */}
-            <section id="video-generator" style={cardStyle}>
-              <h2 style={{
-                textAlign: "center",
-                color: "#60a5fa",
-                fontSize: "28px"
-              }}>
-                AI Video Creator
-              </h2>
-
-              <p style={{
-                textAlign: "center",
-                color: "#cbd5e1"
-              }}>
-                Turn your imagination into videos.
-              </p>
-
-              <h3>Describe Your Video</h3>
-
-              <textarea
-                placeholder="Describe the video you want to create..."
-                rows="5"
-                value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                disabled={loading}
-                style={{
-                  width: "100%",
-                  boxSizing: "border-box",
-                  padding: "14px",
-                  borderRadius: "10px",
-                  background: "#080f24",
-                  color: "white",
-                  border: "1px solid #394c91",
-                  fontSize: "15px",
-                  resize: "vertical"
-                }}
-              />
-
-              <h3>Choose Video Type</h3>
-
-              <div style={{
-                display: "flex",
-                flexWrap: "wrap",
-                gap: "10px"
-              }}>
+            <section className="section center">
+              <h2>Choose Your Video Style</h2>
+              <p className="muted">Select the type of video you want to create.</p>
+              <div className="types">
                 {[
-                  "Gaming Video",
-                  "Animation",
-                  "Cartoon Video",
-                  "Realistic Video"
-                ].map((type) => (
-                  <button
-                    key={type}
-                    onClick={() => setVideoType(type)}
-                    disabled={loading}
-                    style={{
-                      ...buttonStyle,
-                      background:
-                        videoType === type ? "#7c3aed" : "#26365e"
-                    }}
-                  >
+                  ["🎮", "Gaming Video"],
+                  ["🎨", "Animation"],
+                  ["🧸", "Cartoon Video"],
+                  ["🎥", "Realistic Video"]
+                ].map(([icon, type]) => (
+                  <button key={type}
+                    className={"type " + (videoType === type ? "selected" : "")}
+                    onClick={() => setVideoType(type)}>
+                    <div style={{ fontSize: 27 }}>{icon}</div>
                     {type}
                   </button>
                 ))}
               </div>
+            </section>
 
-              <p style={{ color: "#a5b4fc" }}>
-                Selected: {videoType}
-              </p>
-
-              <button
-                onClick={handleGenerate}
+            <section className="section" id="video-generator">
+              <h2 className="center">✨ AI VIDEO CREATOR</h2>
+              <p className="muted center">Describe your idea and create your video.</p>
+              <h3>Your Video Prompt</h3>
+              <textarea rows="5" value={prompt}
+                onChange={e => setPrompt(e.target.value)}
                 disabled={loading}
-                style={{
-                  ...buttonStyle,
-                  width: "100%",
-                  padding: "15px",
-                  fontSize: "17px",
-                  background: loading
-                    ? "#475569"
-                    : "linear-gradient(90deg,#2563eb,#9333ea)",
-                  marginTop: "12px"
-                }}
-              >
-                {loading
-                  ? "Generating... Please wait"
-                  : "🚀 Generate Video"}
+                placeholder="Example: A cinematic gaming hero running through a futuristic city, dramatic lighting, smooth camera movement..." />
+              <p className="muted">Selected video type: {videoType}</p>
+              <button className="primary" style={{ width: "100%" }}
+                onClick={handleGenerate} disabled={loading}>
+                {loading ? "⏳ GENERATING... PLEASE WAIT" : "🚀 GENERATE VIDEO"}
               </button>
-
-              {loading && (
-                <p style={{ color: "#93c5fd", textAlign: "center" }}>
-                  Your video is being generated. Please wait...
-                </p>
-              )}
-
-              {error && (
-                <p style={{ color: "#f87171" }}>{error}</p>
-              )}
-
+              {loading && <p className="muted center">Your video is being processed. Please wait...</p>}
+              {error && <p style={{ color: "#f87171" }}>{error}</p>}
               {videoUrl && (
-                <div style={{ marginTop: "25px" }}>
+                <div style={{ marginTop: 22 }}>
                   <h3>Your Generated Video</h3>
-
-                  <video
-                    src={videoUrl}
-                    controls
-                    style={{
-                      width: "100%",
-                      borderRadius: "12px"
-                    }}
-                  />
-
-                  <p>
-                    <a
-                      href={videoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      style={{ color: "#60a5fa" }}
-                    >
-                      ⬇ Download Video
-                    </a>
-                  </p>
+                  <video src={videoUrl} controls style={{ width: "100%", borderRadius: 12 }} />
+                  <p><a href={videoUrl} target="_blank" rel="noreferrer">⬇ Download Video</a></p>
                 </div>
               )}
             </section>
 
+            <section className="section center">
+              <h2>Why Choose AI Video Generator?</h2>
+              <div className="cards">
+                {card("🎮", "Multiple Video Styles", "Explore gaming, animation, cartoon and realistic video styles.")}
+                {card("✨", "Simple Creation", "Describe your idea and submit your video generation request.")}
+                {card("📱", "Easy to Use", "Use the website on your mobile phone or computer.")}
+              </div>
+            </section>
+
+            <section className="section center">
+              <h2>How It Works</h2>
+              <div className="cards">
+                {card("01", "Write Your Idea", "Describe the video you want to create.")}
+                {card("02", "Choose a Style", "Select your preferred video category.")}
+                {card("03", "Generate Video", "Submit your request and wait for the result.")}
+              </div>
+            </section>
           </>
-
         ) : page === "about" ? (
-          <section style={cardStyle}>
-            <h2 style={{ color: "#60a5fa" }}>About Us</h2>
-            <p>
-              Welcome to AI Video Generator! Our mission is to
-              make AI video creation simple and accessible.
-            </p>
-            <h3>Our Features</h3>
-            <ul>
-              <li>AI Gaming Videos</li>
-              <li>Animation Videos</li>
-              <li>Cartoon Videos</li>
-              <li>Realistic Videos</li>
-            </ul>
+          <section className="section">
+            <h2>About Us</h2>
+            <p className="muted">AI Video Generator helps people explore AI-powered video creation through a simple interface.</p>
+            <h3>Our Video Categories</h3>
+            <p>Gaming, Animation, Cartoon and Realistic videos.</p>
           </section>
-
         ) : page === "contact" ? (
-          <section style={cardStyle}>
-            <h2 style={{ color: "#60a5fa" }}>Contact Us</h2>
-            <p>Have a question or suggestion? Contact us.</p>
-            <p>
-              Email:{" "}
-              <a
-                href="mailto:malik26091995@gmail.com"
-                style={{ color: "#60a5fa" }}
-              >
-                malik26091995@gmail.com
-              </a>
-            </p>
+          <section className="section">
+            <h2>Contact Us</h2>
+            <p className="muted">Have a question or suggestion? Contact us by email.</p>
+            <a href="mailto:malik26091995@gmail.com">malik26091995@gmail.com</a>
           </section>
-
         ) : page === "privacy" ? (
-          <section style={cardStyle}>
-            <h2 style={{ color: "#60a5fa" }}>Privacy Policy</h2>
-            <p>Last Updated: December 2026</p>
-
-            <h3>1. Information We Collect</h3>
-            <p>
-              Information may include your email address,
-              account information, video prompts and technical
-              information needed to operate the service.
-            </p>
-
-            <h3>2. Login and Authentication</h3>
-            <p>
-              Our website uses Firebase Authentication for
-              account login and signup.
-            </p>
-
-            <h3>3. AI Video Generation</h3>
-            <p>
-              Video prompts and selected video types may be
-              sent to our AI service provider, fal.ai, to
-              process generation requests.
-            </p>
-
-            <h3>4. Third-Party Services</h3>
-            <p>
-              Firebase and fal.ai may process information
-              under their own privacy policies.
-            </p>
-
-            <h3>5. Data Security</h3>
-            <p>
-              We take reasonable steps to protect information.
-              No internet service can guarantee complete security.
-            </p>
-
-            <h3>6. Contact</h3>
-            <p>
-              <a
-                href="mailto:malik26091995@gmail.com"
-                style={{ color: "#60a5fa" }}
-              >
-                Contact us by email
-              </a>
-            </p>
+          <section className="section">
+            <h2>Privacy Policy</h2>
+            <p className="muted">Last Updated: December 2026</p>
+            <h3>Information</h3>
+            <p className="muted">Your account email, video prompts and technical information may be processed to operate the service.</p>
+            <h3>Authentication</h3>
+            <p className="muted">Firebase Authentication is used for account login and signup.</p>
+            <h3>Video Generation</h3>
+            <p className="muted">Video prompts and selected video types may be sent to fal.ai to process generation requests.</p>
+            <h3>Contact</h3>
+            <a href="mailto:malik26091995@gmail.com">Contact us by email</a>
           </section>
-
         ) : page === "terms" ? (
-          <section style={cardStyle}>
-            <h2 style={{ color: "#60a5fa" }}>
-              Terms & Conditions
-            </h2>
-            <p>Last Updated: December 2026</p>
-
-            <h3>1. Acceptance of Terms</h3>
-            <p>
-              By using AI Video Generator, you agree to
-              these Terms & Conditions.
-            </p>
-
-            <h3>2. Use of Service</h3>
-            <p>
-              You may use this website to create lawful
-              AI video content. You are responsible for
-              your use of the service.
-            </p>
-
-            <h3>3. User Accounts</h3>
-            <p>
-              You are responsible for keeping your account
-              credentials secure.
-            </p>
-
-            <h3>4. Prohibited Content</h3>
-            <p>
-              Do not submit illegal, harmful, abusive or
-              rights-infringing content.
-            </p>
-
-            <h3>5. AI Generated Content</h3>
-            <p>
-              AI results may be inaccurate or unexpected.
-              Review generated content before sharing it.
-            </p>
-
-            <h3>6. Third-Party Services</h3>
-            <p>
-              Some features rely on services such as
-              Firebase and fal.ai.
-            </p>
-
-            <h3>7. Availability</h3>
-            <p>
-              We do not guarantee uninterrupted availability
-              of the service.
-            </p>
-
-            <h3>8. Payments</h3>
-            <p>
-              If paid plans are introduced, their prices
-              and conditions will be shown before purchase.
-            </p>
-
-            <h3>9. Contact</h3>
-            <p>
-              <a
-                href="mailto:malik26091995@gmail.com"
-                style={{ color: "#60a5fa" }}
-              >
-                Contact us by email
-              </a>
-            </p>
+          <section className="section">
+            <h2>Terms & Conditions</h2>
+            <p className="muted">Last Updated: December 2026</p>
+            <h3>Using the Service</h3>
+            <p className="muted">Use the service only for lawful purposes and do not submit harmful or rights-infringing content.</p>
+            <h3>AI Results</h3>
+            <p className="muted">AI-generated results may be inaccurate or unexpected. Review your content before sharing it.</p>
+            <h3>Third-Party Services</h3>
+            <p className="muted">Firebase and fal.ai may have their own terms and privacy policies.</p>
+            <h3>Availability</h3>
+            <p className="muted">Features may change and uninterrupted availability is not guaranteed.</p>
           </section>
-
         ) : page === "tutorials" ? (
-          <section style={cardStyle}>
-            <h2 style={{ color: "#60a5fa" }}>
-              AI Video Tutorials
-            </h2>
-
+          <section className="section">
+            <h2>AI Video Tutorials</h2>
             <h3>1. Gaming Videos</h3>
-            <p>
-              Choose a gaming idea, write a prompt and
-              select Gaming Video.
-            </p>
-
-            <h3>2. Animation Videos</h3>
-            <p>
-              Describe your characters, background and movement.
-            </p>
-
+            <p className="muted">Describe your gaming scene, character and action.</p>
+            <h3>2. Animation</h3>
+            <p className="muted">Explain the characters, movement and background.</p>
             <h3>3. Cartoon Videos</h3>
-            <p>
-              Write a story and describe your cartoon characters.
-            </p>
-
+            <p className="muted">Describe your story and cartoon characters.</p>
             <h3>4. Realistic Videos</h3>
-            <p>
-              Describe the scene, lighting and camera movement.
-            </p>
-
-            <h3>5. Better AI Prompts</h3>
-            <ul>
-              <li>Write clear descriptions.</li>
-              <li>Explain what should happen in the video.</li>
-              <li>Describe the background and camera movement.</li>
-              <li>Review the result before sharing it.</li>
-            </ul>
-
-            <h3>Example Prompt</h3>
-            <p>
-              A cinematic gaming character running through
-              a futuristic city, dramatic lighting,
-              smooth camera movement, high detail.
-            </p>
+            <p className="muted">Describe lighting, camera angle and scene details.</p>
+            <h3>Prompt Tip</h3>
+            <p className="muted">Write clear details about the scene, movement, background and camera style.</p>
           </section>
         ) : null}
-
       </main>
 
-      <footer style={{
-        textAlign: "center",
-        padding: "22px",
-        background: "#10172d",
-        color: "#94a3b8",
-        borderTop: "1px solid #26365e"
-      }}>
+      <footer className="footer">
+        <h3>🎬 AI VIDEO GENERATOR</h3>
+        <p>Create Your Imagination. Bring It To Life.</p>
         <p>© 2026 AI Video Generator. All rights reserved.</p>
       </footer>
-
     </div>
   );
 }
