@@ -1,7 +1,16 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import Auth from "./Auth.jsx";
-import { auth } from "./firebase";
+import { auth, db } from "./firebase";
 import { signOut } from "firebase/auth";
+
+import {
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  serverTimestamp
+} from "firebase/firestore";
 
 const styles = `
 * { box-sizing: border-box; }
@@ -139,8 +148,15 @@ textarea {
   border: 1px solid #34305f;
   padding: 20px;
   border-radius: 14px;
+  min-width: 0;
 }
 .infoCard h3 { color: #c4b5fd; }
+.videoHistory {
+  width: 100%;
+  border-radius: 12px;
+  margin-top: 10px;
+  background: #080c20;
+}
 .footer {
   margin-top: 35px;
   padding: 28px 15px;
@@ -176,6 +192,7 @@ a { color: #93c5fd; }
   border: 1px solid #414078;
 }
 .authContainer button { margin-top: 10px; }
+
 @media(max-width:700px) {
   .hero {
     grid-template-columns: 1fr;
@@ -199,7 +216,12 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState("");
+  const [historySaveMessage, setHistorySaveMessage] = useState("");
   const [page, setPage] = useState("home");
+
+  const [videos, setVideos] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
 
   const handleLogin = useCallback((currentUser) => {
     setUser(currentUser);
@@ -209,10 +231,15 @@ function App() {
   const handleLogout = async () => {
     try {
       await signOut(auth);
+
       setUser(null);
+      setAuthReady(true);
       setPage("home");
       setVideoUrl("");
       setPrompt("");
+      setVideos([]);
+      setError("");
+      setHistorySaveMessage("");
     } catch (err) {
       alert(err.message);
     }
@@ -221,6 +248,73 @@ function App() {
   const sleep = ms =>
     new Promise(resolve => setTimeout(resolve, ms));
 
+  // Save generated video in the logged-in user's Firestore history
+  const saveVideoToHistory = async (url) => {
+    try {
+      await addDoc(
+        collection(db, "users", user.uid, "videos"),
+        {
+          prompt,
+          videoType,
+          videoUrl: url,
+          duration: 15,
+          createdAt: serverTimestamp()
+        }
+      );
+
+      setHistorySaveMessage("Video आपकी My Videos History में सेव हो गई है।");
+    } catch (err) {
+      console.error("History save error:", err);
+
+      setHistorySaveMessage(
+        "वीडियो बन गई, लेकिन History सेव नहीं हुई: " + err.message
+      );
+    }
+  };
+
+  // Load videos belonging to the current user
+  const loadVideoHistory = async () => {
+    if (!user) return;
+
+    setHistoryLoading(true);
+    setHistoryError("");
+
+    try {
+      const videosRef = collection(
+        db,
+        "users",
+        user.uid,
+        "videos"
+      );
+
+      const videosQuery = query(
+        videosRef,
+        orderBy("createdAt", "desc")
+      );
+
+      const snapshot = await getDocs(videosQuery);
+
+      setVideos(
+        snapshot.docs.map(doc => ({
+          id: doc.id,
+          ...doc.data()
+        }))
+      );
+    } catch (err) {
+      console.error("History loading error:", err);
+      setHistoryError(err.message || "History load नहीं हो सकी।");
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user && page === "videos") {
+      loadVideoHistory();
+    }
+  }, [user, page]);
+
+  // Generate a 15-second AI video
   const handleGenerate = async () => {
     if (!prompt.trim()) {
       alert("Please describe your video first!");
@@ -229,16 +323,20 @@ function App() {
 
     setLoading(true);
     setError("");
+    setHistorySaveMessage("");
     setVideoUrl("");
 
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json"
+        },
         body: JSON.stringify({
           action: "submit",
           prompt,
-          videoType
+          videoType,
+          duration: 15
         })
       });
 
@@ -259,7 +357,9 @@ function App() {
 
         const statusResponse = await fetch("/api/generate", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json"
+          },
           body: JSON.stringify({
             action: "status",
             requestId
@@ -280,6 +380,9 @@ function App() {
           }
 
           setVideoUrl(statusData.videoUrl);
+
+          await saveVideoToHistory(statusData.videoUrl);
+
           return;
         }
 
@@ -312,32 +415,30 @@ function App() {
     </div>
   );
 
-  if (!authReady) {
+  // Show Signup/Login until authentication is complete
+  if (!authReady || !user) {
     return (
       <div className="app">
         <style>{styles}</style>
-        <div className="authPage">
-          <h2>Checking your account...</h2>
-        </div>
-        <Auth onLogin={handleLogin} />
-      </div>
-    );
-  }
 
-  if (!user) {
-    return (
-      <div className="app">
-        <style>{styles}</style>
         <div className="authPage">
           <div className="authContainer">
             <div className="center">
               <h1 style={{ color: "#a78bfa" }}>
                 🎬 AI VIDEO GENERATOR
               </h1>
+
               <p className="muted">
                 Create Your Imagination. Bring It To Life.
               </p>
+
+              {!authReady && (
+                <p className="muted">
+                  Checking your account...
+                </p>
+              )}
             </div>
+
             <Auth onLogin={handleLogin} />
           </div>
         </div>
@@ -369,6 +470,7 @@ function App() {
         <nav className="nav">
           {[
             ["Home", "home"],
+            ["My Videos", "videos"],
             ["About Us", "about"],
             ["Contact Us", "contact"],
             ["Privacy Policy", "privacy"],
@@ -387,12 +489,14 @@ function App() {
       </header>
 
       <main className="main">
+
+        {/* HOME PAGE */}
         {page === "home" ? (
           <>
             <section className="hero">
               <div>
                 <div className="eyebrow">
-                  YOUR PERSONAL AI GAMING HERO
+                  YOUR PERSONAL AI VIDEO CREATOR
                 </div>
 
                 <h1>
@@ -450,19 +554,21 @@ function App() {
                     <div style={{ fontSize: 27 }}>
                       {icon}
                     </div>
+
                     {type}
                   </button>
                 ))}
               </div>
             </section>
 
+            {/* VIDEO GENERATOR */}
             <section className="section" id="video-generator">
               <h2 className="center">
                 ✨ AI VIDEO CREATOR
               </h2>
 
               <p className="muted center">
-                Describe your idea and create your video.
+                Create your AI video in 15 seconds.
               </p>
 
               <h3>Your Video Prompt</h3>
@@ -477,6 +583,10 @@ function App() {
 
               <p className="muted">
                 Selected video type: {videoType}
+              </p>
+
+              <p className="muted">
+                Video duration: 15 seconds
               </p>
 
               <button
@@ -502,6 +612,12 @@ function App() {
                 </p>
               )}
 
+              {historySaveMessage && (
+                <p className="muted">
+                  {historySaveMessage}
+                </p>
+              )}
+
               {videoUrl && (
                 <div style={{ marginTop: 22 }}>
                   <h3>Your Generated Video</h3>
@@ -509,10 +625,7 @@ function App() {
                   <video
                     src={videoUrl}
                     controls
-                    style={{
-                      width: "100%",
-                      borderRadius: 12
-                    }}
+                    className="videoHistory"
                   />
 
                   <p>
@@ -520,6 +633,7 @@ function App() {
                       href={videoUrl}
                       target="_blank"
                       rel="noreferrer"
+                      download
                     >
                       ⬇ Download Video
                     </a>
@@ -576,104 +690,234 @@ function App() {
               </div>
             </section>
           </>
+
+        ) : page === "videos" ? (
+
+          /* MY VIDEOS PAGE */
+          <section className="section">
+            <h2>🎬 My Videos</h2>
+
+            <p className="muted">
+              यहाँ आपके बनाए हुए वीडियो दिखाई देंगे।
+            </p>
+
+            <button
+              className="primary"
+              onClick={loadVideoHistory}
+              disabled={historyLoading}
+            >
+              {historyLoading ? "Loading..." : "↻ Refresh History"}
+            </button>
+
+            {historyLoading ? (
+              <p className="muted">
+                आपकी वीडियो History लोड हो रही है...
+              </p>
+            ) : historyError ? (
+              <p style={{ color: "#f87171" }}>
+                {historyError}
+              </p>
+            ) : videos.length === 0 ? (
+              <p className="muted">
+                अभी तक आपने कोई वीडियो सेव नहीं की है।
+              </p>
+            ) : (
+              <div className="cards" style={{ marginTop: 20 }}>
+                {videos.map(video => (
+                  <div className="infoCard" key={video.id}>
+                    <h3>{video.videoType}</h3>
+
+                    <p className="muted">
+                      {video.prompt}
+                    </p>
+
+                    {video.videoUrl && (
+                      <>
+                        <video
+                          src={video.videoUrl}
+                          controls
+                          className="videoHistory"
+                        />
+
+                        <p>
+                          <a
+                            href={video.videoUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            download
+                          >
+                            ⬇ Download Video
+                          </a>
+                        </p>
+                      </>
+                    )}
+
+                    <p className="muted">
+                      Duration: {video.duration || 15} seconds
+                    </p>
+
+                    <p className="muted">
+                      {video.createdAt?.toDate
+                        ? video.createdAt.toDate().toLocaleString()
+                        : "Date unavailable"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
         ) : page === "about" ? (
+
           <section className="section">
             <h2>About Us</h2>
+
             <p className="muted">
               AI Video Generator helps people explore AI-powered
               video creation through a simple interface.
             </p>
+
             <h3>Our Video Categories</h3>
-            <p>Gaming, Animation, Cartoon and Realistic videos.</p>
+
+            <p>
+              Gaming, Animation, Cartoon and Realistic videos.
+            </p>
           </section>
+
         ) : page === "contact" ? (
+
           <section className="section">
             <h2>Contact Us</h2>
+
             <p className="muted">
               Have a question or suggestion? Contact us by email.
             </p>
+
             <a href="mailto:malik26091995@gmail.com">
               malik26091995@gmail.com
             </a>
           </section>
+
         ) : page === "privacy" ? (
+
           <section className="section">
             <h2>Privacy Policy</h2>
-            <p className="muted">Last Updated: December 2026</p>
+
+            <p className="muted">
+              Last Updated: December 2026
+            </p>
+
             <h3>Information</h3>
+
             <p className="muted">
               Your account email, video prompts and technical
               information may be processed to operate the service.
             </p>
+
             <h3>Authentication</h3>
+
             <p className="muted">
               Firebase Authentication is used for account login and signup.
             </p>
+
             <h3>Video Generation</h3>
+
             <p className="muted">
               Video prompts and selected video types may be sent
               to fal.ai to process generation requests.
             </p>
+
             <h3>Contact</h3>
+
             <a href="mailto:malik26091995@gmail.com">
               Contact us by email
             </a>
           </section>
+
         ) : page === "terms" ? (
+
           <section className="section">
             <h2>Terms & Conditions</h2>
-            <p className="muted">Last Updated: December 2026</p>
+
+            <p className="muted">
+              Last Updated: December 2026
+            </p>
+
             <h3>Using the Service</h3>
+
             <p className="muted">
               Use the service only for lawful purposes and do not
               submit harmful or rights-infringing content.
             </p>
+
             <h3>AI Results</h3>
+
             <p className="muted">
               AI-generated results may be inaccurate or unexpected.
               Review your content before sharing it.
             </p>
+
             <h3>Third-Party Services</h3>
+
             <p className="muted">
               Firebase and fal.ai may have their own terms and privacy policies.
             </p>
+
             <h3>Availability</h3>
+
             <p className="muted">
               Features may change and uninterrupted availability is not guaranteed.
             </p>
           </section>
+
         ) : page === "tutorials" ? (
+
           <section className="section">
             <h2>AI Video Tutorials</h2>
+
             <h3>1. Gaming Videos</h3>
+
             <p className="muted">
               Describe your gaming scene, character and action.
             </p>
+
             <h3>2. Animation</h3>
+
             <p className="muted">
               Explain the characters, movement and background.
             </p>
+
             <h3>3. Cartoon Videos</h3>
+
             <p className="muted">
               Describe your story and cartoon characters.
             </p>
+
             <h3>4. Realistic Videos</h3>
+
             <p className="muted">
               Describe lighting, camera angle and scene details.
             </p>
+
             <h3>Prompt Tip</h3>
+
             <p className="muted">
               Write clear details about the scene, movement,
               background and camera style.
             </p>
           </section>
+
         ) : null}
       </main>
 
       <footer className="footer">
         <h3>🎬 AI VIDEO GENERATOR</h3>
+
         <p>Create Your Imagination. Bring It To Life.</p>
-        <p>© 2026 AI Video Generator. All rights reserved.</p>
+
+        <p>
+          © 2026 AI Video Generator. All rights reserved.
+        </p>
       </footer>
     </div>
   );
