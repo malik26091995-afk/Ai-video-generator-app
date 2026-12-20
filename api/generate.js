@@ -10,7 +10,9 @@ export default async function handler(req, res) {
       action,
       prompt,
       videoType,
-      requestId
+      requestId,
+      duration,
+      resolution
     } = req.body || {};
 
     const key = process.env.MAGIC_HOUR_API_KEY;
@@ -34,7 +36,26 @@ export default async function handler(req, res) {
         });
       }
 
-      // First test: 3-second video
+      // Free Plan server-side duration validation
+      const requestedDuration = Number(duration);
+
+      if (
+        !Number.isInteger(requestedDuration) ||
+        requestedDuration < 1 ||
+        requestedDuration > 10
+      ) {
+        return res.status(403).json({
+          error: "Free Plan allows videos from 1 to 10 seconds only."
+        });
+      }
+
+      // Free Plan supports 480p only
+      if ((resolution || "480p") !== "480p") {
+        return res.status(403).json({
+          error: "Free Plan supports 480p only. Pro quality is coming soon."
+        });
+      }
+
       const response = await fetch(
         "https://api.magichour.ai/v1/text-to-video",
         {
@@ -44,7 +65,7 @@ export default async function handler(req, res) {
             "Idempotency-Key": crypto.randomUUID()
           },
           body: JSON.stringify({
-            end_seconds: 3,
+            end_seconds: requestedDuration,
             style: {
               prompt: `${videoType || "Video"}: ${prompt.trim()}`
             },
