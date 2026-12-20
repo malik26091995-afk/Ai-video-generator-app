@@ -20,7 +20,7 @@ body {
   color: white;
   font-family: Arial, sans-serif;
 }
-button, textarea, input { font-family: inherit; }
+button, textarea, input, select { font-family: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .6; cursor: not-allowed; }
 
@@ -138,6 +138,13 @@ textarea {
   font-size: 15px;
   resize: vertical;
 }
+select {
+  padding: 12px;
+  border-radius: 8px;
+  background: #080c20;
+  color: white;
+  border: 1px solid #414078;
+}
 .cards {
   display: grid;
   grid-template-columns: repeat(3,1fr);
@@ -213,6 +220,7 @@ function App() {
 
   const [prompt, setPrompt] = useState("");
   const [videoType, setVideoType] = useState("Gaming Video");
+  const [duration, setDuration] = useState(3);
   const [loading, setLoading] = useState(false);
   const [videoUrl, setVideoUrl] = useState("");
   const [error, setError] = useState("");
@@ -252,7 +260,8 @@ function App() {
         prompt,
         videoType,
         videoUrl: url,
-        duration: 3,
+        duration,
+        resolution: "480p",
         createdAt: serverTimestamp()
       });
       setHistorySaveMessage("Video आपकी My Videos History में सेव हो गई है।");
@@ -294,6 +303,11 @@ function App() {
       return;
     }
 
+    if (!Number.isInteger(duration) || duration < 1 || duration > 10) {
+      setError("Free Plan में 1 से 10 सेकंड तक का वीडियो बना सकते हैं।");
+      return;
+    }
+
     setLoading(true);
     setError("");
     setHistorySaveMessage("");
@@ -307,7 +321,8 @@ function App() {
           action: "submit",
           prompt,
           videoType,
-          duration: 3
+          duration,
+          resolution: "480p"
         })
       });
 
@@ -409,7 +424,6 @@ function App() {
       <main className="main">
         {page === "home" ? (
           <>
-            {/* FREE AND PRO PLANS - NOW AT THE TOP */}
             <section className="section center" id="plans">
               <div className="eyebrow">CHOOSE YOUR PLAN</div>
               <h2>Free &amp; Pro Plans</h2>
@@ -484,12 +498,35 @@ function App() {
 
             <section className="section" id="video-generator">
               <h2 className="center">✨ AI VIDEO CREATOR</h2>
-              <p className="muted center">Create your AI video in 3 seconds.</p>
+              <p className="muted center">Create your AI video with your selected duration.</p>
               <h3>Your Video Prompt</h3>
               <textarea rows="5" value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
                 placeholder="Example: A cinematic gaming hero running through a futuristic city, dramatic lighting, smooth camera movement..." />
+
               <p className="muted">Selected video type: {videoType}</p>
-              <p className="muted">Video duration: 3 seconds (test mode)</p>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 15, alignItems: "center", margin: "18px 0" }}>
+                <label style={{ color: "#cbd5e1" }}>
+                  Video Duration:
+                  <select value={duration} onChange={e => setDuration(Number(e.target.value))} disabled={loading}
+                    style={{ display: "block", marginTop: 8 }}>
+                    {Array.from({ length: 10 }, (_, i) => i + 1).map(seconds => (
+                      <option key={seconds} value={seconds}>{seconds} seconds</option>
+                    ))}
+                  </select>
+                </label>
+
+                <div style={{ color: "#cbd5e1" }}>
+                  Video Quality:
+                  <div style={{ marginTop: 8, padding: 12, borderRadius: 8, background: "#171b3d", border: "1px solid #414078" }}>
+                    480p (Free)
+                  </div>
+                </div>
+              </div>
+
+              <p className="muted">
+                Free Plan limit: 1–10 seconds at 480p. Pro durations and higher resolutions are coming soon.
+              </p>
 
               <button className="primary" style={{ width: "100%" }} onClick={handleGenerate} disabled={loading}>
                 {loading ? "⏳ GENERATING... PLEASE WAIT" : "🚀 GENERATE VIDEO"}
