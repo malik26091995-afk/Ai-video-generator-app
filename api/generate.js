@@ -39,9 +39,14 @@ export default async function handler(req, res) {
         });
       }
 
-      if (![3, 4].includes(Number(duration))) {
+      // DURATION: 2 TO 15 SECONDS
+      if (
+        !Number.isInteger(Number(duration)) ||
+        Number(duration) < 2 ||
+        Number(duration) > 15
+      ) {
         return res.status(400).json({
-          error: "Duration must be 3 or 4 seconds"
+          error: "Duration must be between 2 and 15 seconds"
         });
       }
 
