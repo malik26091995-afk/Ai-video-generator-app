@@ -200,6 +200,35 @@ a { color: #93c5fd; }
 }
 .authContainer button { margin-top: 10px; }
 
+.lockedOption {
+  padding: 12px;
+  border-radius: 8px;
+  background: #171b3d;
+  border: 1px solid #6d4aa8;
+  color: #c4b5fd;
+  opacity: .75;
+  cursor: not-allowed;
+  text-align: center;
+}
+.proControls {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #6d4aa8;
+  border-radius: 12px;
+  background: #17132e;
+}
+.proQualityGrid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+.lockLabel {
+  display: inline-block;
+  font-size: 11px;
+  color: #fbbf24;
+  margin-top: 5px;
+}
 @media(max-width:700px) {
   .hero {
     grid-template-columns: 1fr;
@@ -211,6 +240,7 @@ a { color: #93c5fd; }
   .cards { grid-template-columns: 1fr; }
   .nav { justify-content: center; }
   .brand { text-align: center; }
+  .proQualityGrid { grid-template-columns: 1fr; }
 }
 `;
 
@@ -253,6 +283,10 @@ function App() {
   };
 
   const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  const showProMessage = () => {
+    alert("Pro Plan अभी Coming Soon है। Payment और membership शुरू होने पर यह सुविधा उपलब्ध होगी।");
+  };
 
   const saveVideoToHistory = async (url) => {
     try {
@@ -453,9 +487,8 @@ function App() {
                     <li>720p and 1080p quality</li>
                     <li>4K quality with compatible models</li>
                   </ul>
-                  <button className="primary" style={{ width: "100%" }}
-                    onClick={() => alert("Pro Plan upgrade and payment will be available soon.")}>
-                    UPGRADE TO PRO — COMING SOON
+                  <button className="primary" style={{ width: "100%" }} onClick={showProMessage}>
+                    👑 UPGRADE TO PRO — COMING SOON
                   </button>
                 </div>
               </div>
@@ -499,19 +532,29 @@ function App() {
             <section className="section" id="video-generator">
               <h2 className="center">✨ AI VIDEO CREATOR</h2>
               <p className="muted center">Create your AI video with your selected duration.</p>
+
               <h3>Your Video Prompt</h3>
-              <textarea rows="5" value={prompt} onChange={e => setPrompt(e.target.value)} disabled={loading}
-                placeholder="Example: A cinematic gaming hero running through a futuristic city, dramatic lighting, smooth camera movement..." />
+              <textarea
+                rows="5"
+                value={prompt}
+                onChange={e => setPrompt(e.target.value)}
+                disabled={loading}
+                placeholder="Example: A cinematic gaming hero running through a futuristic city, dramatic lighting, smooth camera movement..."
+              />
 
               <p className="muted">Selected video type: {videoType}</p>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 15, alignItems: "center", margin: "18px 0" }}>
                 <label style={{ color: "#cbd5e1" }}>
                   Video Duration:
-                  <select value={duration} onChange={e => setDuration(Number(e.target.value))} disabled={loading}
-                    style={{ display: "block", marginTop: 8 }}>
+                  <select
+                    value={duration}
+                    onChange={e => setDuration(Number(e.target.value))}
+                    disabled={loading}
+                    style={{ display: "block", marginTop: 8 }}
+                  >
                     {Array.from({ length: 10 }, (_, i) => i + 1).map(seconds => (
-                      <option key={seconds} value={seconds}>{seconds} seconds</option>
+                      <option key={seconds} value={seconds}>{seconds} seconds (Free)</option>
                     ))}
                   </select>
                 </label>
@@ -519,13 +562,65 @@ function App() {
                 <div style={{ color: "#cbd5e1" }}>
                   Video Quality:
                   <div style={{ marginTop: 8, padding: 12, borderRadius: 8, background: "#171b3d", border: "1px solid #414078" }}>
-                    480p (Free)
+                    480p (Free) ✓
                   </div>
                 </div>
               </div>
 
+              <div className="proControls">
+                <h3 style={{ color: "#c4b5fd", marginTop: 0 }}>👑 Pro Plan Options</h3>
+                <p className="muted">
+                  ये सुविधाएँ Pro Plan के लिए हैं। अभी लॉक हैं और जल्द उपलब्ध होंगी।
+                </p>
+
+                <p style={{ color: "#cbd5e1", fontWeight: "bold" }}>
+                  🔒 Pro Video Duration (11–30 seconds)
+                </p>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(85px,1fr))", gap: 8 }}>
+                  {Array.from({ length: 20 }, (_, i) => i + 11).map(seconds => (
+                    <button
+                      key={seconds}
+                      type="button"
+                      className="lockedOption"
+                      disabled
+                      title="Pro Plan Coming Soon"
+                    >
+                      🔒 {seconds}s
+                    </button>
+                  ))}
+                </div>
+
+                <p style={{ color: "#cbd5e1", fontWeight: "bold", marginTop: 20 }}>
+                  🔒 Pro Video Quality
+                </p>
+
+                <div className="proQualityGrid">
+                  {["720p", "1080p", "4K"].map(quality => (
+                    <button
+                      key={quality}
+                      type="button"
+                      className="lockedOption"
+                      disabled
+                    >
+                      🔒 {quality}
+                      <span className="lockLabel">PRO ONLY</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="primary"
+                  style={{ width: "100%", marginTop: 20 }}
+                  onClick={showProMessage}
+                >
+                  👑 UPGRADE TO PRO — COMING SOON
+                </button>
+              </div>
+
               <p className="muted">
-                Free Plan limit: 1–10 seconds at 480p. Pro durations and higher resolutions are coming soon.
+                Free Plan limit: 1–10 seconds at 480p. Pro durations and higher resolutions are locked until Pro membership is available.
               </p>
 
               <button className="primary" style={{ width: "100%" }} onClick={handleGenerate} disabled={loading}>
