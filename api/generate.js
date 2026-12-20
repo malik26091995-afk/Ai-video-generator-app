@@ -10,24 +10,19 @@ export default async function handler(req, res) {
       action,
       prompt,
       videoType,
-      requestId,
-      duration = 4
+      requestId
     } = req.body || {};
 
-    const key = process.env.FAL_KEY;
+    const key = process.env.MAGIC_HOUR_API_KEY;
 
     if (!key) {
       return res.status(500).json({
-        error: "FAL_KEY is missing in Vercel"
+        error: "MAGIC_HOUR_API_KEY is missing in Vercel"
       });
     }
 
-    const model = "fal-ai/wan/v2.7/text-to-video";
-    const endpoint = `https://queue.fal.run/${model}`;
-    const queueBase = "https://queue.fal.run/fal-ai/wan";
-
     const headers = {
-      Authorization: `Key ${key}`,
+      Authorization: `Bearer ${key}`,
       "Content-Type": "application/json"
     };
 
@@ -39,26 +34,28 @@ export default async function handler(req, res) {
         });
       }
 
-      // DURATION: 2 TO 15 SECONDS
-      if (
-        !Number.isInteger(Number(duration)) ||
-        Number(duration) < 2 ||
-        Number(duration) > 15
-      ) {
-        return res.status(400).json({
-          error: "Duration must be between 2 and 15 seconds"
-        });
-      }
-
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          prompt: `${videoType || "Video"}: ${prompt.trim()}`,
-          resolution: "720p",
-          duration: Number(duration)
-        })
-      });
+      // First test: 3-second video
+      const response = await fetch(
+        "https://api.magichour.ai/v1/text-to-video",
+        {
+          method: "POST",
+          headers: {
+            ...headers,
+            "Idempotency-Key": crypto.randomUUID()
+          },
+          body: JSON.stringify({
+            end_seconds: 3,
+            style: {
+              prompt: `${videoType || "Video"}: ${prompt.trim()}`
+            },
+            aspect_ratio: "9:16",
+            resolution: "480p",
+            model: "minimax-h3",
+            audio: true,
+            name: "AI Video Generator"
+          })
+        }
+      );
 
       const data = await response.json();
 
@@ -72,16 +69,17 @@ export default async function handler(req, res) {
         });
       }
 
-      if (!data.request_id) {
+      if (!data.id) {
         return res.status(500).json({
-          error: "Request ID was not received"
+          error: "Video request ID was not received"
         });
       }
 
       return res.status(200).json({
         success: true,
-        requestId: data.request_id,
-        status: "IN_QUEUE"
+        requestId: data.id,
+        status: "IN_QUEUE",
+        creditsCharged: data.credits_charged
       });
     }
 
@@ -97,7 +95,7 @@ export default async function handler(req, res) {
       }
 
       const statusResponse = await fetch(
-        `${queueBase}/requests/${requestId}/status`,
+        `https://api.magichour.ai/v1/video-projects/${encodeURIComponent(requestId)}`,
         { headers }
       );
 
@@ -112,34 +110,31 @@ export default async function handler(req, res) {
         });
       }
 
-      if (statusData.status === "FAILED") {
+      if (statusData.status === "error") {
         return res.status(500).json({
-          error: statusData.error || "Video generation failed"
-        });
-      }
-
-      if (statusData.status !== "COMPLETED") {
-        return res.status(200).json(statusData);
-      }
-
-      // GET FINAL VIDEO RESULT
-      const resultResponse = await fetch(
-        `${queueBase}/requests/${requestId}`,
-        { headers }
-      );
-
-      const resultData = await resultResponse.json();
-
-      if (!resultResponse.ok) {
-        return res.status(resultResponse.status).json({
           error:
-            resultData.detail ||
-            resultData.message ||
-            JSON.stringify(resultData)
+            statusData.error?.message ||
+            statusData.error ||
+            "Video generation failed"
         });
       }
 
-      const videoUrl = resultData.video?.url;
+      if (statusData.status === "canceled") {
+        return res.status(500).json({
+          error: "Video generation was canceled"
+        });
+      }
+
+      if (statusData.status !== "complete") {
+        return res.status(200).json({
+          status:
+            statusData.status === "rendering"
+              ? "IN_PROGRESS"
+              : "IN_QUEUE"
+        });
+      }
+
+      const videoUrl = statusData.downloads?.[0]?.url;
 
       if (!videoUrl) {
         return res.status(500).json({
@@ -149,7 +144,8 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         status: "COMPLETED",
-        videoUrl
+        videoUrl,
+        duration: statusData.end_seconds
       });
     }
 
