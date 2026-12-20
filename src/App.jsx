@@ -409,6 +409,48 @@ function App() {
       <main className="main">
         {page === "home" ? (
           <>
+            {/* FREE AND PRO PLANS - NOW AT THE TOP */}
+            <section className="section center" id="plans">
+              <div className="eyebrow">CHOOSE YOUR PLAN</div>
+              <h2>Free &amp; Pro Plans</h2>
+              <p className="muted">Start creating for free or unlock longer videos and higher quality with Pro.</p>
+
+              <div className="cards">
+                <div className="infoCard">
+                  <div style={{ fontSize: 30 }}>🎬</div>
+                  <h3>Free Plan</h3>
+                  <h2>FREE</h2>
+                  <p className="muted">For getting started with AI videos.</p>
+                  <ul className="muted" style={{ textAlign: "left", lineHeight: 2 }}>
+                    <li>Video duration: 1–10 seconds</li>
+                    <li>Video quality: 480p</li>
+                    <li>Gaming, Animation, Cartoon &amp; Realistic styles</li>
+                  </ul>
+                  <button className="primary" style={{ width: "100%" }} onClick={goToCreator}>START FREE</button>
+                </div>
+
+                <div className="infoCard" style={{ border: "2px solid #a78bfa", boxShadow: "0 0 22px #7c3aed33" }}>
+                  <div style={{ fontSize: 30 }}>👑</div>
+                  <h3>Pro Plan</h3>
+                  <h2 className="gradient">PRO</h2>
+                  <p className="muted">For creators who want more control and quality.</p>
+                  <ul className="muted" style={{ textAlign: "left", lineHeight: 2 }}>
+                    <li>Video duration: 11–30 seconds</li>
+                    <li>720p and 1080p quality</li>
+                    <li>4K quality with compatible models</li>
+                  </ul>
+                  <button className="primary" style={{ width: "100%" }}
+                    onClick={() => alert("Pro Plan upgrade and payment will be available soon.")}>
+                    UPGRADE TO PRO — COMING SOON
+                  </button>
+                </div>
+              </div>
+
+              <p className="muted" style={{ fontSize: 12, marginTop: 16 }}>
+                Pro pricing and payments will be added later. 4K requires a compatible video model.
+              </p>
+            </section>
+
             <section className="hero">
               <div>
                 <div className="eyebrow">YOUR PERSONAL AI VIDEO CREATOR</div>
@@ -482,48 +524,6 @@ function App() {
                 {card("02", "Choose a Style", "Select your preferred video category.")}
                 {card("03", "Generate Video", "Submit your request and wait for the result.")}
               </div>
-            </section>
-
-            {/* FREE AND PRO PLANS */}
-            <section className="section center" id="plans">
-              <div className="eyebrow">CHOOSE YOUR PLAN</div>
-              <h2>Free &amp; Pro Plans</h2>
-              <p className="muted">Start creating for free or unlock longer videos and higher quality with Pro.</p>
-
-              <div className="cards">
-                <div className="infoCard">
-                  <div style={{ fontSize: 30 }}>🎬</div>
-                  <h3>Free Plan</h3>
-                  <h2>FREE</h2>
-                  <p className="muted">For getting started with AI videos.</p>
-                  <ul className="muted" style={{ textAlign: "left", lineHeight: 2 }}>
-                    <li>Video duration: 1–10 seconds</li>
-                    <li>Video quality: 480p</li>
-                    <li>Gaming, Animation, Cartoon &amp; Realistic styles</li>
-                  </ul>
-                  <button className="primary" style={{ width: "100%" }} onClick={goToCreator}>START FREE</button>
-                </div>
-
-                <div className="infoCard" style={{ border: "2px solid #a78bfa", boxShadow: "0 0 22px #7c3aed33" }}>
-                  <div style={{ fontSize: 30 }}>👑</div>
-                  <h3>Pro Plan</h3>
-                  <h2 className="gradient">PRO</h2>
-                  <p className="muted">For creators who want more control and quality.</p>
-                  <ul className="muted" style={{ textAlign: "left", lineHeight: 2 }}>
-                    <li>Video duration: 11–30 seconds</li>
-                    <li>720p and 1080p quality</li>
-                    <li>4K quality with compatible models</li>
-                  </ul>
-                  <button className="primary" style={{ width: "100%" }}
-                    onClick={() => alert("Pro Plan upgrade and payment will be available soon.")}>
-                    UPGRADE TO PRO — COMING SOON
-                  </button>
-                </div>
-              </div>
-
-              <p className="muted" style={{ fontSize: 12, marginTop: 16 }}>
-                Pro pricing and payments will be added later. 4K requires a compatible video model.
-              </p>
             </section>
           </>
         ) : page === "videos" ? (
