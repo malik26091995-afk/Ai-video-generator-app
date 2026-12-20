@@ -4,7 +4,12 @@ import {
   signInWithEmailAndPassword,
   onAuthStateChanged
 } from "firebase/auth";
-import { auth } from "./firebase";
+import { auth, db } from "./firebase";
+import {
+  doc,
+  setDoc,
+  serverTimestamp
+} from "firebase/firestore";
 
 function Auth({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -32,11 +37,26 @@ function Auth({ onLogin }) {
 
     try {
       if (isSignup) {
-        await createUserWithEmailAndPassword(auth, email, password);
+        const result = await createUserWithEmailAndPassword(
+          auth,
+          email,
+          password
+        );
+
+        const user = result.user;
+
+        await setDoc(doc(db, "Users", user.uid), {
+          uid: user.uid,
+          email: user.email,
+          createdAt: serverTimestamp()
+        }, { merge: true });
+
+        setMessage("Account successfully created!");
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
     } catch (error) {
+      console.error("Authentication Error:", error);
       setMessage(error.message);
     } finally {
       setLoading(false);
