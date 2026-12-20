@@ -7,6 +7,7 @@ import {
 import { auth, db } from "./firebase";
 import {
   doc,
+  getDoc,
   setDoc,
   serverTimestamp
 } from "firebase/firestore";
@@ -36,28 +37,48 @@ function Auth({ onLogin }) {
     setMessage("");
 
     try {
+      let user;
+
       if (isSignup) {
         const result = await createUserWithEmailAndPassword(
           auth,
-          email,
+          email.trim(),
           password
         );
-
-        const user = result.user;
-
-        await setDoc(doc(db, "Users", user.uid), {
-          uid: user.uid,
-          email: user.email,
-          createdAt: serverTimestamp()
-        }, { merge: true });
-
-        setMessage("Account successfully created!");
+        user = result.user;
       } else {
-        await signInWithEmailAndPassword(auth, email, password);
+        const result = await signInWithEmailAndPassword(
+          auth,
+          email.trim(),
+          password
+        );
+        user = result.user;
       }
+
+      const userRef = doc(db, "Users", user.uid);
+      const userSnapshot = await getDoc(userRef);
+
+      const userData = {
+        uid: user.uid,
+        email: user.email,
+        lastLoginAt: serverTimestamp()
+      };
+
+      if (!userSnapshot.exists()) {
+        userData.createdAt = serverTimestamp();
+      }
+
+      await setDoc(userRef, userData, { merge: true });
+
+      setMessage(
+        isSignup
+          ? "Account created and saved successfully!"
+          : "Login successful!"
+      );
+
     } catch (error) {
-      console.error("Authentication Error:", error);
-      setMessage(error.message);
+      console.error("Firebase Error:", error);
+      setMessage(error.code + ": " + error.message);
     } finally {
       setLoading(false);
     }
@@ -83,16 +104,24 @@ function Auth({ onLogin }) {
       />
 
       <button onClick={handleAuth} disabled={loading}>
-        {loading ? "Please wait..." : isSignup ? "Create Account" : "Login"}
+        {loading
+          ? "Please wait..."
+          : isSignup
+          ? "Create Account"
+          : "Login"}
       </button>
 
       <p>{message}</p>
 
-      <button onClick={() => {
-        setIsSignup(!isSignup);
-        setMessage("");
-      }}>
-        {isSignup ? "Already have an account? Login" : "New user? Sign Up"}
+      <button
+        onClick={() => {
+          setIsSignup(!isSignup);
+          setMessage("");
+        }}
+      >
+        {isSignup
+          ? "Already have an account? Login"
+          : "New user? Sign Up"}
       </button>
     </div>
   );
