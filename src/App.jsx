@@ -229,6 +229,19 @@ a { color: #93c5fd; }
   color: #fbbf24;
   margin-top: 5px;
 }
+.creditBox {
+  padding: 15px;
+  margin: 18px 0;
+  border: 1px solid #7c3aed;
+  border-radius: 12px;
+  background: #17132e;
+  text-align: center;
+}
+.creditNumber {
+  color: #c4b5fd;
+  font-size: 30px;
+  font-weight: bold;
+}
 @media(max-width:700px) {
   .hero {
     grid-template-columns: 1fr;
@@ -261,10 +274,71 @@ function App() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
 
+  const [freeCredits, setFreeCredits] = useState(null);
+  const [creditsLoading, setCreditsLoading] = useState(false);
+  const [creditsError, setCreditsError] = useState("");
+
   const handleLogin = useCallback((currentUser) => {
     setUser(currentUser);
     setAuthReady(true);
   }, []);
+
+  // Get a fresh Firebase login token for secure API requests.
+  const getApiHeaders = async () => {
+    if (!auth.currentUser) {
+      throw new Error("Please login again.");
+    }
+
+    const token = await auth.currentUser.getIdToken();
+
+    return {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`
+    };
+  };
+
+  // Load credits from the secure server.
+  const loadCredits = useCallback(async () => {
+    if (!auth.currentUser) return;
+
+    setCreditsLoading(true);
+    setCreditsError("");
+
+    try {
+      const response = await fetch("/api/generate", {
+        method: "POST",
+        headers: await (async () => {
+          const token = await auth.currentUser.getIdToken();
+          return {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          };
+        })(),
+        body: JSON.stringify({ action: "credits" })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Credits load nahi ho sake.");
+      }
+
+      setFreeCredits(Number(data.freeCredits || 0));
+    } catch (err) {
+      console.error("Credits loading error:", err);
+      setCreditsError(err.message || "Credits load nahi ho sake.");
+    } finally {
+      setCreditsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      loadCredits();
+    } else {
+      setFreeCredits(null);
+    }
+  }, [user, loadCredits]);
 
   const handleLogout = async () => {
     try {
@@ -277,6 +351,7 @@ function App() {
       setVideos([]);
       setError("");
       setHistorySaveMessage("");
+      setFreeCredits(null);
     } catch (err) {
       alert(err.message);
     }
@@ -337,6 +412,16 @@ function App() {
       return;
     }
 
+    if (freeCredits === null || creditsLoading) {
+      setError("कृपया Credits लोड होने तक इंतजार करें।");
+      return;
+    }
+
+    if (freeCredits < 1) {
+      setError("आपके Free Credits खत्म हो गए हैं। Pro Plan जल्द उपलब्ध होगा।");
+      return;
+    }
+
     if (!Number.isInteger(duration) || duration < 1 || duration > 10) {
       setError("Free Plan में 1 से 10 सेकंड तक का वीडियो बना सकते हैं।");
       return;
@@ -347,12 +432,15 @@ function App() {
     setHistorySaveMessage("");
     setVideoUrl("");
 
+    const jobId = crypto.randomUUID();
+
     try {
       const response = await fetch("/api/generate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: await getApiHeaders(),
         body: JSON.stringify({
           action: "submit",
+          jobId,
           prompt,
           videoType,
           duration,
@@ -361,38 +449,68 @@ function App() {
       });
 
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Request failed");
 
-      const requestId = data.requestId;
-      if (!requestId) throw new Error("Video request ID was not received");
+      if (!response.ok) {
+        if (typeof data.freeCredits === "number") {
+          setFreeCredits(data.freeCredits);
+        }
+        throw new Error(data.error || "Request failed");
+      }
+
+      if (typeof data.freeCredits === "number") {
+        setFreeCredits(data.freeCredits);
+      } else {
+        await loadCredits();
+      }
 
       for (let i = 0; i < 60; i++) {
         await sleep(5000);
 
         const statusResponse = await fetch("/api/generate", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "status", requestId })
+          headers: await getApiHeaders(),
+          body: JSON.stringify({
+            action: "status",
+            jobId
+          })
         });
 
         const statusData = await statusResponse.json();
-        if (!statusResponse.ok) throw new Error(statusData.error || "Status check failed");
+
+        if (!statusResponse.ok) {
+          throw new Error(statusData.error || "Status check failed");
+        }
+
+        if (typeof statusData.freeCredits === "number") {
+          setFreeCredits(statusData.freeCredits);
+        }
 
         if (statusData.status === "COMPLETED") {
-          if (!statusData.videoUrl) throw new Error("Video URL was not received");
+          if (!statusData.videoUrl) {
+            throw new Error("Video URL was not received");
+          }
+
           setVideoUrl(statusData.videoUrl);
           await saveVideoToHistory(statusData.videoUrl);
           return;
         }
 
         if (["FAILED", "CANCELLED"].includes(statusData.status)) {
-          throw new Error("Video generation failed");
+          throw new Error(
+            statusData.status === "CANCELLED"
+              ? "Video generation cancelled. Your credit has been returned."
+              : "Video generation failed. Your credit has been returned."
+          );
         }
       }
 
-      throw new Error("Video is taking longer than expected.");
+      throw new Error(
+        "Video is taking longer than expected. आपका Request अभी चल सकता है। कुछ देर बाद फिर से Credits और Status जाँचें।"
+      );
+
     } catch (err) {
       setError(err.message || "Video generation failed");
+      await loadCredits();
     } finally {
       setLoading(false);
     }
@@ -470,6 +588,7 @@ function App() {
                   <h2>FREE</h2>
                   <p className="muted">For getting started with AI videos.</p>
                   <ul className="muted" style={{ textAlign: "left", lineHeight: 2 }}>
+                    <li>3 Free Credits for eligible new users</li>
                     <li>Video duration: 1–10 seconds</li>
                     <li>Video quality: 480p</li>
                     <li>Gaming, Animation, Cartoon &amp; Realistic styles</li>
@@ -532,6 +651,38 @@ function App() {
             <section className="section" id="video-generator">
               <h2 className="center">✨ AI VIDEO CREATOR</h2>
               <p className="muted center">Create your AI video with your selected duration.</p>
+
+              <div className="creditBox">
+                <div className="muted">YOUR FREE CREDITS</div>
+
+                {creditsLoading ? (
+                  <p className="muted">Credits लोड हो रहे हैं...</p>
+                ) : freeCredits !== null ? (
+                  <div className="creditNumber">{freeCredits} / 3</div>
+                ) : (
+                  <p style={{ color: "#f87171" }}>Credits उपलब्ध नहीं हैं।</p>
+                )}
+
+                {creditsError && (
+                  <p style={{ color: "#f87171" }}>{creditsError}</p>
+                )}
+
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={loadCredits}
+                  disabled={creditsLoading || loading}
+                  style={{ marginTop: 8 }}
+                >
+                  ↻ Refresh Credits
+                </button>
+
+                {freeCredits === 0 && (
+                  <p style={{ color: "#fbbf24" }}>
+                    आपके Free Credits खत्म हो गए हैं।
+                  </p>
+                )}
+              </div>
 
               <h3>Your Video Prompt</h3>
               <textarea
@@ -620,11 +771,20 @@ function App() {
               </div>
 
               <p className="muted">
-                Free Plan limit: 1–10 seconds at 480p. Pro durations and higher resolutions are locked until Pro membership is available.
+                Free Plan limit: 1–10 seconds at 480p. हर सफल वीडियो पर 1 Credit इस्तेमाल होगा।
               </p>
 
-              <button className="primary" style={{ width: "100%" }} onClick={handleGenerate} disabled={loading}>
-                {loading ? "⏳ GENERATING... PLEASE WAIT" : "🚀 GENERATE VIDEO"}
+              <button
+                className="primary"
+                style={{ width: "100%" }}
+                onClick={handleGenerate}
+                disabled={loading || creditsLoading || freeCredits === null || freeCredits < 1}
+              >
+                {loading
+                  ? "⏳ GENERATING... PLEASE WAIT"
+                  : freeCredits === 0
+                  ? "❌ NO FREE CREDITS LEFT"
+                  : "🚀 GENERATE VIDEO"}
               </button>
 
               {loading && <p className="muted center">Your video is being processed. Please wait...</p>}
